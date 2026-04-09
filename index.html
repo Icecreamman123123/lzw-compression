@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LZW + AES-256 + Caesar + Base64 + XOR Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen p-8">
+    <div class="max-w-2xl mx-auto">
+        <h1 class="text-3xl font-bold text-center mb-2 text-blue-400">LZW + AES-256 + Caesar + Base64 + XOR</h1>
+        <p class="text-center text-gray-400 mb-6">Compression, encryption, and encoding tools</p>
+
+        <!-- Tabs -->
+        <div class="flex gap-2 mb-6">
+            <button onclick="switchTab('lzw')" id="tab-lzw" class="flex-1 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg font-semibold transition">
+                🗜️ LZW
+            </button>
+            <button onclick="switchTab('aes')" id="tab-aes" class="flex-1 bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg font-semibold transition">
+                🔐 AES-256
+            </button>
+            <button onclick="switchTab('caesar')" id="tab-caesar" class="flex-1 bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg font-semibold transition">
+                🔢 Caesar
+            </button>
+            <button onclick="switchTab('base64')" id="tab-base64" class="flex-1 bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg font-semibold transition">
+                📋 Base64
+            </button>
+            <button onclick="switchTab('xor')" id="tab-xor" class="flex-1 bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg font-semibold transition">
+                ⊕ XOR
+            </button>
+        </div>
+
+        <!-- LZW Section -->
+        <div id="panel-lzw" class="space-y-4">
+            <div class="bg-gray-800 rounded-lg p-6">
+                <label class="block text-sm text-gray-400 mb-2">Input Text</label>
+                <textarea 
+                    id="input" 
+                    class="w-full h-24 bg-gray-700 text-white p-3 rounded border border-gray-600 focus:outline-none focus:border-blue-500 resize-none"
+                    placeholder="Enter text to compress (try repetitive text like 'TOBEORNOTTOBE')"
+                ></textarea>
+            </div>
+
+            <div class="flex gap-4">
+                <button onclick="compress()" class="flex-1 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded font-semibold">
+                    🗜️ Compress
+                </button>
+                <button onclick="decompress()" class="flex-1 bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded font-semibold">
+                    📦 Decompress
+                </button>
+                <button onclick="clear()" class="bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded font-semibold">
+                    �️ Clear
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-gray-800 rounded-lg p-6">
+                    <h2 class="text-lg font-semibold mb-2 text-yellow-400">Compressed</h2>
+                    <div id="compressed" class="bg-gray-700 p-3 rounded font-mono text-sm break-all">
+                        Run compression...
+                    </div>
+                </div>
+                <div class="bg-gray-800 rounded-lg p-6">
+                    <h2 class="text-lg font-semibold mb-2 text-green-400">Decompressed</h2>
+                    <div id="decompressed" class="bg-gray-700 p-3 rounded font-mono text-sm break-all">
+                        Run decompression...
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-gray-800 rounded-lg p-6">
+                    <h2 class="text-lg font-semibold mb-2 text-orange-400">Stats</h2>
+                    <div id="stats" class="text-sm space-y-1">
+                        Run compression...
+                    </div>
+                </div>
+                <div class="bg-gray-800 rounded-lg p-6">
+                    <h2 class="text-lg font-semibold mb-2 text-cyan-400">Dictionary</h2>
+                    <div id="dictionary" class="text-sm space-y-1 max-h-48 overflow-y-auto">
+                        Run compression...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AES Section -->
+        <div id="panel-aes" class="space-y-4 hidden">
+            <div class="bg-gray-800 rounded-lg p-6">
+                <label class="block text-sm text-gray-400 mb-2">Text to Encrypt/Decrypt</label>
+                <textarea 
+                    id="aesInput" 
+                    class="w-full h-24 bg-gray-700 text-white p-3 rounded border border-gray-600 focus:outline-none focus:border-yellow-500 resize-none"
+                    placeholder="Enter text to encrypt or paste encrypted data to decrypt..."
+                ></textarea>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-6">
+                <label class="block text-sm text-gray-400 mb-2">AES-256 Password</label>
+                <input 
+                    type="password" 
+                    id="aesPassword" 
+                    class="w-full bg-gray-700 text-white p-3 rounded border border-gray-600 focus:outline-none focus:border-yellow-500"
+                    placeholder="Enter password"
+                />
+            </div>
+
+            <div class="flex gap-4">
+                <button onclick="doAesEncrypt()" class="flex-1 bg-yellow-600 hover:bg-yellow-700 px-4 py-2 rounded font-semibold">
+                    🔒 Encrypt
+                </button>
+                <button onclick="doAesDecrypt()" class="flex-1 bg-orange-600 hover:bg-orange-700 px-4 py-2 rounded font-semibold">
+                    🔓 Decrypt
+                </button>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-6">
+                <h2 class="text-lg font-semibold mb-2 text-pink-400">AES-256 Output</h2>
+                <div id="aesOutput" class="bg-gray-700 p-3 rounded font-mono text-sm break-all">
+                    Run AES encryption/decryption...
+                </div>
+            </div>
+        </div>
+
+        <!-- Caesar Section -->
+        <div id="panel-caesar" class="space-y-4 hidden">
+            <div class="bg-gray-800 rounded-lg p-6">
+                <label class="block text-sm text-gray-400 mb-2">Text to Encrypt/Decrypt</label>
+                <textarea 
+                    id="caesarInput" 
+                    class="w-full h-24 bg-gray-700 text-white p-3 rounded border border-gray-600 focus:outline-none focus:border-green-500 resize-none"
+                    placeholder="Enter text to encrypt or paste encrypted data to decrypt..."
+                ></textarea>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-6">
+                <label class="block text-sm text-gray-400 mb-2">Shift Amount (number, e.g., 3, 5, 13)</label>
+                <input 
+                    type="number" 
+                    id="caesarShift" 
+                    class="w-full bg-gray-700 text-white p-3 rounded border border-gray-600 focus:outline-none focus:border-green-500"
+                    placeholder="Enter shift amount"
+                />
+            </div>
+
+            <div class="flex gap-4">
+                <button onclick="doCaesarEncrypt()" class="flex-1 bg-green-600 hover:bg-green-700 px-4 py-2 rounded font-semibold">
+                    🔒 Encrypt
+                </button>
+                <button onclick="doCaesarDecrypt()" class="flex-1 bg-teal-600 hover:bg-teal-700 px-4 py-2 rounded font-semibold">
+                    🔓 Decrypt
+                </button>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-6">
+                <h2 class="text-lg font-semibold mb-2 text-emerald-400">Caesar Output</h2>
+                <div id="caesarOutput" class="bg-gray-700 p-3 rounded font-mono text-sm break-all">
+                    Run Caesar encryption/decryption...
+                </div>
+            </div>
+        </div>
+
+        <!-- Base64 Section -->
+        <div id="panel-base64" class="space-y-4 hidden">
+            <div class="bg-gray-800 rounded-lg p-6">
+                <label class="block text-sm text-gray-400 mb-2">Text to Encode/Decode</label>
+                <textarea 
+                    id="base64Input" 
+                    class="w-full h-24 bg-gray-700 text-white p-3 rounded border border-gray-600 focus:outline-none focus:border-purple-500 resize-none"
+                    placeholder="Enter text to encode or paste Base64 to decode..."
+                ></textarea>
+            </div>
+
+            <div class="flex gap-4">
+                <button onclick="doBase64Encode()" class="flex-1 bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded font-semibold">
+                    🔒 Encode
+                </button>
+                <button onclick="doBase64Decode()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 px-4 py-2 rounded font-semibold">
+                    🔓 Decode
+                </button>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-6">
+                <h2 class="text-lg font-semibold mb-2 text-violet-400">Base64 Output</h2>
+                <div id="base64Output" class="bg-gray-700 p-3 rounded font-mono text-sm break-all">
+                    Run Base64 encoding/decoding...
+                </div>
+            </div>
+        </div>
+
+        <!-- XOR Section -->
+        <div id="panel-xor" class="space-y-4 hidden">
+            <div class="bg-gray-800 rounded-lg p-6">
+                <label class="block text-sm text-gray-400 mb-2">Text to Encrypt/Decrypt</label>
+                <textarea 
+                    id="xorInput" 
+                    class="w-full h-24 bg-gray-700 text-white p-3 rounded border border-gray-600 focus:outline-none focus:border-red-500 resize-none"
+                    placeholder="Enter text to encrypt or paste encrypted data to decrypt..."
+                ></textarea>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-6">
+                <label class="block text-sm text-gray-400 mb-2">XOR Key</label>
+                <input 
+                    type="text" 
+                    id="xorKey" 
+                    class="w-full bg-gray-700 text-white p-3 rounded border border-gray-600 focus:outline-none focus:border-red-500"
+                    placeholder="Enter key (any text)"
+                />
+            </div>
+
+            <div class="flex gap-4">
+                <button onclick="doXorEncrypt()" class="flex-1 bg-red-600 hover:bg-red-700 px-4 py-2 rounded font-semibold">
+                    🔒 Encrypt
+                </button>
+                <button onclick="doXorDecrypt()" class="flex-1 bg-pink-600 hover:bg-pink-700 px-4 py-2 rounded font-semibold">
+                    🔓 Decrypt
+                </button>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-6">
+                <h2 class="text-lg font-semibold mb-2 text-rose-400">XOR Output</h2>
+                <div id="xorOutput" class="bg-gray-700 p-3 rounded font-mono text-sm break-all">
+                    Run XOR encryption/decryption...
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-gray-800 rounded-lg p-6">
+            <h2 class="text-lg font-semibold mb-2 text-blue-400">About</h2>
+            <p class="text-gray-300 text-sm">
+                <strong>LZW:</strong> Lossless compression using dictionary-based encoding. Used in GIF, ZIP, Unix compress.
+            </p>
+            <p class="text-gray-300 text-sm mt-2">
+                <strong>AES-256:</strong> Military-grade encryption using Web Crypto API. Encrypts any text with your password.
+            </p>
+            <p class="text-gray-300 text-sm mt-2">
+                <strong>Caesar Cipher:</strong> Classical shift cipher. Shifts letters by a fixed amount. Simple but educational.
+            </p>
+            <p class="text-gray-300 text-sm mt-2">
+                <strong>Base64:</strong> Binary-to-text encoding. Used in email, URLs, data transmission. No key needed.
+            </p>
+            <p class="text-gray-300 text-sm mt-2">
+                <strong>XOR:</strong> Bitwise encryption. Simple and fast. Uses key to XOR with text. Same key needed to decrypt.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let compressedData = [];
+        let dictionary = new Map();
+        let encryptedData = '';
+
+        function switchTab(tab) {
+            const lzwPanel = document.getElementById('panel-lzw');
+            const aesPanel = document.getElementById('panel-aes');
+            const caesarPanel = document.getElementById('panel-caesar');
+            const base64Panel = document.getElementById('panel-base64');
+            const xorPanel = document.getElementById('panel-xor');
+            const lzwTab = document.getElementById('tab-lzw');
+            const aesTab = document.getElementById('tab-aes');
+            const caesarTab = document.getElementById('tab-caesar');
+            const base64Tab = document.getElementById('tab-base64');
+            const xorTab = document.getElementById('tab-xor');
+
+            // Hide all panels
+            lzwPanel.classList.add('hidden');
+            aesPanel.classList.add('hidden');
+            caesarPanel.classList.add('hidden');
+            base64Panel.classList.add('hidden');
+            xorPanel.classList.add('hidden');
+
+            // Reset all tabs to gray
+            lzwTab.classList.remove('bg-blue-600');
+            lzwTab.classList.add('bg-gray-700');
+            aesTab.classList.remove('bg-yellow-600');
+            aesTab.classList.add('bg-gray-700');
+            caesarTab.classList.remove('bg-green-600');
+            caesarTab.classList.add('bg-gray-700');
+            base64Tab.classList.remove('bg-purple-600');
+            base64Tab.classList.add('bg-gray-700');
+            xorTab.classList.remove('bg-red-600');
+            xorTab.classList.add('bg-gray-700');
+
+            // Show selected panel and highlight tab
+            if (tab === 'lzw') {
+                lzwPanel.classList.remove('hidden');
+                lzwTab.classList.remove('bg-gray-700');
+                lzwTab.classList.add('bg-blue-600');
+            } else if (tab === 'aes') {
+                aesPanel.classList.remove('hidden');
+                aesTab.classList.remove('bg-gray-700');
+                aesTab.classList.add('bg-yellow-600');
+            } else if (tab === 'caesar') {
+                caesarPanel.classList.remove('hidden');
+                caesarTab.classList.remove('bg-gray-700');
+                caesarTab.classList.add('bg-green-600');
+            } else if (tab === 'base64') {
+                base64Panel.classList.remove('hidden');
+                base64Tab.classList.remove('bg-gray-700');
+                base64Tab.classList.add('bg-purple-600');
+            } else if (tab === 'xor') {
+                xorPanel.classList.remove('hidden');
+                xorTab.classList.remove('bg-gray-700');
+                xorTab.classList.add('bg-red-600');
+            }
+        }
+
+        // AES-256 Encryption using Web Crypto API
+        async function aesEncrypt(data, password) {
+            const encoder = new TextEncoder();
+            const decoder = new TextDecoder();
+            const salt = encoder.encode('LZW-Salt-2024');
+            
+            const keyMaterial = await crypto.subtle.importKey(
+                'raw',
+                encoder.encode(password),
+                'PBKDF2',
+                false,
+                ['deriveKey']
+            );
+            
+            const key = await crypto.subtle.deriveKey(
+                {
+                    name: 'PBKDF2',
+                    salt: salt,
+                    iterations: 10000,
+                    hash: 'SHA-256'
+                },
+                keyMaterial,
+                { name: 'AES-GCM', length: 256 },
+                false,
+                ['encrypt']
+            );
+            
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const encrypted = await crypto.subtle.encrypt(
+                { name: 'AES-GCM', iv },
+                key,
+                encoder.encode(data)
+            );
+            
+            const combined = new Uint8Array(iv.length + encrypted.byteLength);
+            combined.set(iv, 0);
+            combined.set(new Uint8Array(encrypted), iv.length);
+            
+            return btoa(String.fromCharCode(...combined));
+        }
+
+        async function aesDecrypt(encoded, password) {
+            const encoder = new TextEncoder();
+            const decoder = new TextDecoder();
+            const salt = encoder.encode('LZW-Salt-2024');
+            
+            const combined = new Uint8Array(atob(encoded).split('').map(c => c.charCodeAt(0)));
+            
+            if (combined.length < 12) {
+                throw new Error('Invalid encrypted data');
+            }
+            
+            const iv = combined.slice(0, 12);
+            const encrypted = combined.slice(12);
+            
+            const keyMaterial = await crypto.subtle.importKey(
+                'raw',
+                encoder.encode(password),
+                'PBKDF2',
+                false,
+                ['deriveKey']
+            );
+            
+            const key = await crypto.subtle.deriveKey(
+                {
+                    name: 'PBKDF2',
+                    salt: salt,
+                    iterations: 10000,
+                    hash: 'SHA-256'
+                },
+                keyMaterial,
+                { name: 'AES-GCM', length: 256 },
+                false,
+                ['decrypt']
+            );
+            
+            const decrypted = await crypto.subtle.decrypt(
+                { name: 'AES-GCM', iv },
+                key,
+                encrypted
+            );
+            
+            return decoder.decode(decrypted);
+        }
+
+        function compress() {
+            const input = document.getElementById('input').value;
+            if (!input) {
+                alert('Please enter text to compress');
+                return;
+            }
+
+            const dict = new Map();
+            const decompressionDict = new Map();
+            let dictSize = 256;
+
+            // Initialize with single characters
+            for (let i = 0; i < 256; i++) {
+                const char = String.fromCharCode(i);
+                dict.set(char, i);
+                decompressionDict.set(i, char);
+            }
+
+            let current = '';
+            const compressed = [];
+
+            for (let i = 0; i < input.length; i++) {
+                const char = input[i];
+                const combined = current + char;
+
+                if (dict.has(combined)) {
+                    current = combined;
+                } else {
+                    compressed.push(dict.get(current));
+                    dict.set(combined, dictSize);
+                    decompressionDict.set(dictSize, combined);
+                    dictSize++;
+                    current = char;
+                }
+            }
+
+            if (current.length > 0) {
+                compressed.push(dict.get(current));
+            }
+
+            // Update stats
+            const originalSize = input.length * 8;
+            const compressedSize = compressed.length * 12;
+            const compressionRatio = originalSize / compressedSize;
+            const compressionPercent = ((1 - compressedSize / originalSize) * 100).toFixed(1);
+
+            document.getElementById('stats').innerHTML = `
+                <div>Original: ${originalSize} bits (${input.length} chars)</div>
+                <div>Compressed: ${compressedSize} bits (${compressed.length} codes)</div>
+                <div>Dictionary: ${dictSize} entries</div>
+                <div>Ratio: ${compressionRatio.toFixed(2)}:1</div>
+                <div>Space saved: ${compressionPercent}%</div>
+            `;
+
+            // Update dictionary preview
+            const dictEntries = Array.from(decompressionDict.entries()).slice(-10);
+            const dictHtml = dictEntries.map(([code, str]) => 
+                `<div><span class="text-cyan-400">${code}:</span> "${str}"</div>`
+            ).join('');
+            document.getElementById('dictionary').innerHTML = dictHtml || 'No dictionary entries';
+
+            // Update compressed output
+            const compressedString = compressed.join(',');
+            document.getElementById('compressed').innerHTML = `<div class="bg-gray-700 p-3 rounded font-mono text-sm break-all">${compressedString}</div>`;
+
+            compressedData = compressed;
+        }
+
+        function decompress() {
+            if (compressedData.length === 0) {
+                alert('No compressed data to decompress. Run compression first.');
+                return;
+            }
+
+            const dict = new Map();
+            let dictSize = 256;
+
+            for (let i = 0; i < 256; i++) {
+                dict.set(i, String.fromCharCode(i));
+            }
+
+            let previousCode = compressedData[0];
+            let result = dict.get(previousCode);
+            let previousString = result;
+
+            for (let i = 1; i < compressedData.length; i++) {
+                const currentCode = compressedData[i];
+                let currentString;
+
+                if (dict.has(currentCode)) {
+                    currentString = dict.get(currentCode);
+                } else if (currentCode === dictSize) {
+                    currentString = previousString + previousString[0];
+                } else {
+                    alert('Invalid compressed data');
+                    return;
+                }
+
+                result += currentString;
+                dict.set(dictSize, previousString + currentString[0]);
+                dictSize++;
+                previousString = currentString;
+            }
+
+            document.getElementById('decompressed').innerHTML = result;
+        }
+
+        async function doAesEncrypt() {
+            const input = document.getElementById('aesInput').value;
+            if (!input) {
+                alert('Please enter text to encrypt');
+                return;
+            }
+
+            const password = document.getElementById('aesPassword').value;
+            if (!password) {
+                alert('Please enter AES-256 password');
+                return;
+            }
+
+            try {
+                const encrypted = await aesEncrypt(input, password);
+                document.getElementById('aesOutput').innerHTML = `<div class="bg-gray-700 p-3 rounded font-mono text-sm break-all">${encrypted}</div>`;
+                // Store the encrypted data for decryption
+                encryptedData = encrypted;
+            } catch (e) {
+                document.getElementById('aesOutput').innerHTML = `<div class="text-red-400">Error: ${e.message}</div>`;
+            }
+        }
+
+        async function doAesDecrypt() {
+            const input = document.getElementById('aesInput').value;
+            if (!input) {
+                alert('Please enter encrypted data to decrypt');
+                return;
+            }
+
+            const password = document.getElementById('aesPassword').value;
+            if (!password) {
+                alert('Please enter AES-256 password');
+                return;
+            }
+
+            try {
+                const decrypted = await aesDecrypt(input, password);
+                document.getElementById('aesOutput').innerHTML = `<div class="bg-gray-700 p-3 rounded font-mono text-sm break-all">${decrypted}</div>`;
+            } catch (e) {
+                document.getElementById('aesOutput').innerHTML = `<div class="text-red-400">Error: Wrong password or corrupted data</div>`;
+            }
+        }
+
+        // Caesar Cipher
+        function caesarCipher(text, shift, decrypt = false) {
+            if (decrypt) shift = -shift;
+            return text.split('').map(char => {
+                if (char.match(/[a-z]/i)) {
+                    const code = char.charCodeAt(0);
+                    const base = code >= 65 && code <= 90 ? 65 : 97;
+                    return String.fromCharCode(((code - base + shift) % 26 + 26) % 26 + base);
+                }
+                return char;
+            }).join('');
+        }
+
+        function doCaesarEncrypt() {
+            const input = document.getElementById('caesarInput').value;
+            if (!input) {
+                alert('Please enter text to encrypt');
+                return;
+            }
+
+            const shift = parseInt(document.getElementById('caesarShift').value);
+            if (isNaN(shift)) {
+                alert('Please enter a valid shift amount (number)');
+                return;
+            }
+
+            const encrypted = caesarCipher(input, shift);
+            document.getElementById('caesarOutput').innerHTML = `<div class="bg-gray-700 p-3 rounded font-mono text-sm break-all">${encrypted}</div>`;
+        }
+
+        function doCaesarDecrypt() {
+            const input = document.getElementById('caesarInput').value;
+            if (!input) {
+                alert('Please enter text to decrypt');
+                return;
+            }
+
+            const shift = parseInt(document.getElementById('caesarShift').value);
+            if (isNaN(shift)) {
+                alert('Please enter a valid shift amount (number)');
+                return;
+            }
+
+            const decrypted = caesarCipher(input, shift, true);
+            document.getElementById('caesarOutput').innerHTML = `<div class="bg-gray-700 p-3 rounded font-mono text-sm break-all">${decrypted}</div>`;
+        }
+
+        // Base64 Encoding/Decoding
+        function base64Encode(text) {
+            return btoa(text);
+        }
+
+        function base64Decode(encoded) {
+            return atob(encoded);
+        }
+
+        function doBase64Encode() {
+            const input = document.getElementById('base64Input').value;
+            if (!input) {
+                alert('Please enter text to encode');
+                return;
+            }
+
+            try {
+                const encoded = base64Encode(input);
+                document.getElementById('base64Output').innerHTML = `<div class="bg-gray-700 p-3 rounded font-mono text-sm break-all">${encoded}</div>`;
+            } catch (e) {
+                document.getElementById('base64Output').innerHTML = `<div class="text-red-400">Error: ${e.message}</div>`;
+            }
+        }
+
+        function doBase64Decode() {
+            const input = document.getElementById('base64Input').value;
+            if (!input) {
+                alert('Please enter Base64 to decode');
+                return;
+            }
+
+            try {
+                const decoded = base64Decode(input);
+                document.getElementById('base64Output').innerHTML = `<div class="bg-gray-700 p-3 rounded font-mono text-sm break-all">${decoded}</div>`;
+            } catch (e) {
+                document.getElementById('base64Output').innerHTML = `<div class="text-red-400">Error: Invalid Base64 string</div>`;
+            }
+        }
+
+        // XOR Encryption/Decryption
+        function xorEncrypt(text, key) {
+            let result = '';
+            for (let i = 0; i < text.length; i++) {
+                result += String.fromCharCode(text.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+            }
+            return btoa(result);
+        }
+
+        function xorDecrypt(encoded, key) {
+            const text = atob(encoded);
+            let result = '';
+            for (let i = 0; i < text.length; i++) {
+                result += String.fromCharCode(text.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+            }
+            return result;
+        }
+
+        function doXorEncrypt() {
+            const input = document.getElementById('xorInput').value;
+            if (!input) {
+                alert('Please enter text to encrypt');
+                return;
+            }
+
+            const key = document.getElementById('xorKey').value;
+            if (!key) {
+                alert('Please enter XOR key');
+                return;
+            }
+
+            try {
+                const encrypted = xorEncrypt(input, key);
+                document.getElementById('xorOutput').innerHTML = `<div class="bg-gray-700 p-3 rounded font-mono text-sm break-all">${encrypted}</div>`;
+            } catch (e) {
+                document.getElementById('xorOutput').innerHTML = `<div class="text-red-400">Error: ${e.message}</div>`;
+            }
+        }
+
+        function doXorDecrypt() {
+            const input = document.getElementById('xorInput').value;
+            if (!input) {
+                alert('Please enter encrypted data to decrypt');
+                return;
+            }
+
+            const key = document.getElementById('xorKey').value;
+            if (!key) {
+                alert('Please enter XOR key');
+                return;
+            }
+
+            try {
+                const decrypted = xorDecrypt(input, key);
+                document.getElementById('xorOutput').innerHTML = `<div class="bg-gray-700 p-3 rounded font-mono text-sm break-all">${decrypted}</div>`;
+            } catch (e) {
+                document.getElementById('xorOutput').innerHTML = `<div class="text-red-400">Error: Wrong key or corrupted data</div>`;
+            }
+        }
+
+        function clear() {
+            document.getElementById('input').value = '';
+            document.getElementById('aesInput').value = '';
+            document.getElementById('aesPassword').value = '';
+            document.getElementById('caesarInput').value = '';
+            document.getElementById('caesarShift').value = '';
+            document.getElementById('base64Input').value = '';
+            document.getElementById('xorInput').value = '';
+            document.getElementById('xorKey').value = '';
+            compressedData = [];
+            dictionary = new Map();
+            encryptedData = '';
+            document.getElementById('compressed').innerHTML = 'Run compression...';
+            document.getElementById('decompressed').innerHTML = 'Run decompression...';
+            document.getElementById('aesOutput').innerHTML = 'Run AES encryption/decryption...';
+            document.getElementById('caesarOutput').innerHTML = 'Run Caesar encryption/decryption...';
+            document.getElementById('base64Output').innerHTML = 'Run Base64 encoding/decoding...';
+            document.getElementById('xorOutput').innerHTML = 'Run XOR encryption/decryption...';
+            document.getElementById('stats').innerHTML = 'Run compression...';
+            document.getElementById('dictionary').innerHTML = 'Run compression...';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+@echo off
+echo Opening LZW Compression Demo...
+start "" "%~dp0index.html"
